@@ -183,6 +183,28 @@ describe('BaseClient', () => {
     })
   })
 
+  describe('with a JSON error response without an error key', () => {
+    it('Should throw the error class matching the status', () => {
+      client.mock(() => jsonResponse(500, { message: 'Internal Server Error' }))
+      return client.getResource('myid')
+        .then(() => { assert.fail('Expected rejection') })
+        .catch(err => {
+          assert(err instanceof recurly.errors.InternalServerError)
+          assert.equal(err.getResponse().status, 500)
+        })
+    })
+
+    it('Should throw a generic ApiError on an unhandled status', () => {
+      client.mock(() => jsonResponse(426, {}))
+      return client.getResource('myid')
+        .then(() => { assert.fail('Expected rejection') })
+        .catch(err => {
+          assert(err instanceof recurly.ApiError)
+          assert.equal(err.type, 'unknown')
+        })
+    })
+  })
+
   describe('with a response without a body', () => {
     it('Should throw a BadRequestError on 400', () => {
       client.mock(() => emptyResponse(400))
