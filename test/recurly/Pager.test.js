@@ -3,6 +3,7 @@
 require('../test_helper')
 const { MyResource } = require('../mock_resources')
 const assert = require('assert').strict
+const sinon = require('sinon')
 const { MockClient } = require('../mock_client')
 const { HttpResponse, jsonResponse } = require('../http_test_helpers')
 const Pager = require('../../lib/recurly/Pager')
@@ -139,6 +140,36 @@ describe('Pager', () => {
           assert.equal(client.callCount(), 2)
           assert.equal(count, 5)
           assert.equal(pageCount, 2)
+        })()
+      })
+    })
+
+    describe('reusing a pager', () => {
+      const collectIds = async (iterable) => {
+        const ids = []
+        for await (const r of iterable) {
+          ids.push(r.id)
+        }
+        return ids
+      }
+
+      it('Should start over from the first page on each iteration', () => {
+        const resources = client.listResources({ params: { state: 'active', limit: 3 } })
+
+        return (async () => {
+          assert.deepEqual(await collectIds(resources.each()), [0, 1, 2, 3, 4])
+          assert.deepEqual(await collectIds(resources.each()), [0, 1, 2, 3, 4])
+          assert.equal(client.callCount(), 4)
+        })()
+      })
+
+      it('Should count the whole list after an iteration', () => {
+        const resources = client.listResources({ params: { state: 'active', limit: 3 } })
+
+        return (async () => {
+          await collectIds(resources.each())
+          await resources.count()
+          assert(client.calledWith('HEAD', sinon.match(/\/resources\?state=active&limit=3$/)))
         })()
       })
     })
