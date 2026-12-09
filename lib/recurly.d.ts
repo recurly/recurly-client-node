@@ -1037,6 +1037,14 @@ export declare class CouponRedemption {
    * The date and time the redemption was removed from the account (un-redeemed).
    */
   removedAt?: Date | null;
+  /**
+   * The remaining discount budget of a draw_down application mode coupon, formatted with the currency. Null when the coupon does not use the draw_down application mode or its budget resets each billing period.
+   */
+  remainingDiscount?: number | null;
+  /**
+   * The end of the current discount period for a draw_down application mode coupon with a time-limited duration. Null when the coupon does not use the draw_down application mode with a time-limited duration.
+   */
+  discountPeriodEndsAt?: Date | null;
 
 }
 
@@ -1129,6 +1137,14 @@ export declare class Coupon {
    * Details of the discount a coupon applies. Will contain a `type` property and one of the following properties: `percent`, `fixed`, `trial`. 
    */
   discount?: CouponDiscount | null;
+  /**
+   * How the discount applies over the life of a redemption.
+   */
+  discountApplicationMode?: string | null;
+  /**
+   * Number of discount periods for draw-down application mode with a time-limited duration. Required when discount_application_mode is draw_down and the duration is temporal. Minimum 1, maximum 9999.
+   */
+  discountPeriods?: number | null;
   /**
    * Whether the coupon is "single_code" or "bulk". Bulk coupons will require a `unique_code_template` and will generate unique codes through the `/generate` endpoint.
    */
@@ -1879,6 +1895,14 @@ export declare class CouponRedemptionMini {
    * Created at
    */
   createdAt?: Date | null;
+  /**
+   * The remaining discount budget of a draw_down application mode coupon, formatted with the currency. Null when the coupon does not use the draw_down application mode or its budget resets each billing period.
+   */
+  remainingDiscount?: number | null;
+  /**
+   * The end of the current discount period for a draw_down application mode coupon with a time-limited duration. Null when the coupon does not use the draw_down application mode with a time-limited duration.
+   */
+  discountPeriodEndsAt?: Date | null;
 
 }
 
@@ -5152,6 +5176,14 @@ export interface CouponCreate {
     */
   currencies?: CouponPricing[] | null;
   /**
+    * How the discount applies over the life of a redemption. Immutable after creation.
+    */
+  discountApplicationMode?: string | null;
+  /**
+    * Number of discount periods for draw-down application mode with a time-limited duration. Required when discount_application_mode is draw_down and the duration is temporal. Minimum 1, maximum 9999. Immutable after creation.
+    */
+  discountPeriods?: number | null;
+  /**
     * The coupon is valid for one-time, non-plan charges if true.
     */
   appliesToNonPlanCharges?: boolean | null;
@@ -6013,9 +6045,21 @@ export interface RecoveryBillingInfoCreate {
     */
   ipAddress?: string | null;
   /**
-    * An identifier for a specific payment gateway.
+    * Required unless `number` is supplied — a full PAN is not constrained to a specific gateway, so `gateway_code` is optional in that case. Depending on dunning campaign configuration, `gateway_code` may be required even when `number` is supplied, since the recovery transaction is attributed to a specific gateway. 
     */
   gatewayCode?: string | null;
+  /**
+    * Full card number (PAN). Spaces and dashes are accepted. When supplied, `month`, `year` and `network_transaction_id` are required, and `payment_method` is not accepted. 
+    */
+  number?: string | null;
+  /**
+    * Required when `number` is supplied.
+    */
+  month?: string | null;
+  /**
+    * Required when `number` is supplied.
+    */
+  year?: string | null;
   /**
     * The `primary_payment_method` field is used to designate the primary billing info on the account. An account can have a maximum of 1 primary. If a user sets a different payment method as a primary, then the existing primary will no longer be marked as such.
     */
@@ -6025,15 +6069,15 @@ export interface RecoveryBillingInfoCreate {
     */
   backupPaymentMethod?: boolean | null;
   /**
-    * Array of Payment Gateway References, each a reference to a third-party gateway object of varying types.
+    * Array of Payment Gateway References, each a reference to a third-party gateway object of varying types. Cannot be combined with `number`. 
     */
   paymentGatewayReferences?: PaymentGatewayReferences[] | null;
   /**
-    * Merchant-supplied fallback payment method metadata. Recurly's own gateway-token lookup is authoritative and will override any of these fields it can determine itself; these fields are only used to fill gaps when that lookup is unavailable.
+    * Merchant-supplied fallback payment method metadata. Recurly's own gateway-token lookup is authoritative and will override any of these fields it can determine itself; these fields are only used to fill gaps when that lookup is unavailable. Not accepted when `number` is supplied.
     */
   paymentMethod?: RecoveryPaymentMethodCreate | null;
   /**
-    * Network transaction ID from the previous customer-in-session subscription signup or billing info storage.  - 10-15 alphanumeric characters for Mastercard - 14-15 alphanumeric for Visa - 15 digits for all other brands - 16 alphanumeric characters for Cartes Bancaires, which are processed as Visa or Mastercard 
+    * Network transaction ID from the previous customer-in-session subscription signup or billing info storage. Required when `number` is supplied.  - 10-15 alphanumeric characters for Mastercard - 14-15 alphanumeric for Visa - 15 digits for all other brands - 16 alphanumeric characters for Cartes Bancaires, which are processed as Visa or Mastercard 
     */
   networkTransactionId?: string | null;
   /**
@@ -12254,7 +12298,7 @@ endpoint to obtain only the newly generated `UniqueCouponCodes`.
    * API docs: https://developers.recurly.com/api/v2021-02-25#operation/get_dunning_campaign
    *
    * 
-   * @param {string} dunningCampaignId - Dunning Campaign ID, e.g. `e28zov4fw0v2`.
+   * @param {string} dunningCampaignId - Dunning Campaign ID or code. For ID no prefix is used e.g. `e28zov4fw0v2`. For code use prefix `code-`, e.g. `code-bob`.
    * @return {Promise<DunningCampaign>} Settings for a dunning campaign.
    */
   getDunningCampaign(dunningCampaignId: string): Promise<DunningCampaign>;
@@ -12264,7 +12308,7 @@ endpoint to obtain only the newly generated `UniqueCouponCodes`.
    * API docs: https://developers.recurly.com/api/v2021-02-25#operation/update_dunning_campaign
    *
    * 
-   * @param {string} dunningCampaignId - Dunning Campaign ID, e.g. `e28zov4fw0v2`.
+   * @param {string} dunningCampaignId - Dunning Campaign ID or code. For ID no prefix is used e.g. `e28zov4fw0v2`. For code use prefix `code-`, e.g. `code-bob`.
    * @param {DunningCampaignUpdate} body - The object representing the JSON request to send to the server. It should conform to the schema of {DunningCampaignUpdate}
    * @return {Promise<DunningCampaign>} The updated dunning campaign.
    */
@@ -12275,7 +12319,7 @@ endpoint to obtain only the newly generated `UniqueCouponCodes`.
    * API docs: https://developers.recurly.com/api/v2021-02-25#operation/deactivate_dunning_campaign
    *
    * 
-   * @param {string} dunningCampaignId - Dunning Campaign ID, e.g. `e28zov4fw0v2`.
+   * @param {string} dunningCampaignId - Dunning Campaign ID or code. For ID no prefix is used e.g. `e28zov4fw0v2`. For code use prefix `code-`, e.g. `code-bob`.
    * @return {Promise<DunningCampaign>} The deactivated dunning campaign.
    */
   deactivateDunningCampaign(dunningCampaignId: string): Promise<DunningCampaign>;
@@ -12294,7 +12338,7 @@ endpoint to obtain only the newly generated `UniqueCouponCodes`.
    * API docs: https://developers.recurly.com/api/v2021-02-25#operation/put_dunning_campaign_bulk_update
    *
    * 
-   * @param {string} dunningCampaignId - Dunning Campaign ID, e.g. `e28zov4fw0v2`.
+   * @param {string} dunningCampaignId - Dunning Campaign ID or code. For ID no prefix is used e.g. `e28zov4fw0v2`. For code use prefix `code-`, e.g. `code-bob`.
    * @param {DunningCampaignsBulkUpdate} body - The object representing the JSON request to send to the server. It should conform to the schema of {DunningCampaignsBulkUpdate}
    * @return {Promise<DunningCampaignsBulkUpdateResponse>} A list of updated plans.
    */
