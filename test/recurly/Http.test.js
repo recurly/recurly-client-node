@@ -73,6 +73,23 @@ describe('Http', () => {
         const resp = Response.fromHttpResponse(httpResp, req)
         assert.equal(resp.recordCount, 9000)
       })
+
+      it('Should keep a rate limit of zero instead of null', () => {
+        const req = new Request('GET', '/path', { property: 123 })
+        const httpResp = makeHttpResponse({
+          statusCode: 429,
+          headers: { 'x-ratelimit-remaining': '0' }
+        })
+        const resp = Response.fromHttpResponse(httpResp, req)
+        assert.strictEqual(resp.rateLimitRemaining, 0)
+      })
+
+      it('Should set the rate limit values to null if the headers are missing', () => {
+        const req = new Request('GET', '/path', { property: 123 })
+        const resp = Response.fromHttpResponse(new HttpResponse(200, {}, null), req)
+        assert.strictEqual(resp.rateLimit, null)
+        assert.strictEqual(resp.rateLimitRemaining, null)
+      })
     })
   })
 })
