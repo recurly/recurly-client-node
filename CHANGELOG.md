@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.85.0](https://github.com/recurly/recurly-client-node/tree/4.85.0) (2026-12-09)
+
+[Full Changelog](https://github.com/recurly/recurly-client-node/compare/4.84.0...4.85.0)
+
+
+**Merged Pull Requests**
+
+- Generated Latest Changes for v2021-02-25 [#391](https://github.com/recurly/recurly-client-node/pull/391) ([recurly-integrations](https://github.com/recurly-integrations))
+- fix: keep a zero rate limit value instead of returning null [#389](https://github.com/recurly/recurly-client-node/pull/389) ([pcbeingused33](https://github.com/pcbeingused33))
+- fix: reject non-2xx JSON responses that have no error key [#388](https://github.com/recurly/recurly-client-node/pull/388) ([pcbeingused33](https://github.com/pcbeingused33))
+- ci: Add OIDC trusted publishing workflow for npm [#386](https://github.com/recurly/recurly-client-node/pull/386) ([jparrabedoya](https://github.com/jparrabedoya))
+
+
+
 ## [4.84.0](https://github.com/recurly/recurly-client-node/tree/4.84.0) (2026-10-30)
 
 [Full Changelog](https://github.com/recurly/recurly-client-node/compare/4.83.0...4.84.0)
