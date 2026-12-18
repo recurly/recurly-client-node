@@ -85,4 +85,62 @@ describe('DefaultHttpAdapter (gzip)', () => {
       }
     })
   })
+
+  it('rejects when a gzip-encoded response is truncated mid-stream', async () => {
+    const compressed = zlib.gzipSync(Buffer.from('{"gzipped":true,"data":"' + 'x'.repeat(256) + '"}'))
+    const truncated = compressed.slice(0, Math.floor(compressed.length / 2))
+    const server = net.createServer((socket) => {
+      socket.once('data', () => {
+        socket.write(
+          'HTTP/1.1 200 OK\r\n' +
+          'Content-Encoding: gzip\r\n' +
+          'Content-Type: application/json\r\n' +
+          `Content-Length: ${compressed.length}\r\n` +
+          'Connection: close\r\n' +
+          '\r\n'
+        )
+        socket.write(truncated, () => socket.destroy())
+      })
+    })
+
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { address, port } = server.address()
+    const adapter = new DefaultHttpAdapter({ timeout: 500 })
+    try {
+      await assert.rejects(
+        () => adapter.execute('GET', `http://${address}:${port}/gzip-truncated`, {}, null)
+      )
+    } finally {
+      server.close()
+    }
+  })
+
+  it('rejects when a deflate-encoded response is truncated mid-stream', async () => {
+    const compressed = zlib.deflateSync(Buffer.from('{"deflated":true,"data":"' + 'x'.repeat(256) + '"}'))
+    const truncated = compressed.slice(0, Math.floor(compressed.length / 2))
+    const server = net.createServer((socket) => {
+      socket.once('data', () => {
+        socket.write(
+          'HTTP/1.1 200 OK\r\n' +
+          'Content-Encoding: deflate\r\n' +
+          'Content-Type: application/json\r\n' +
+          `Content-Length: ${compressed.length}\r\n` +
+          'Connection: close\r\n' +
+          '\r\n'
+        )
+        socket.write(truncated, () => socket.destroy())
+      })
+    })
+
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { address, port } = server.address()
+    const adapter = new DefaultHttpAdapter({ timeout: 500 })
+    try {
+      await assert.rejects(
+        () => adapter.execute('GET', `http://${address}:${port}/deflate-truncated`, {}, null)
+      )
+    } finally {
+      server.close()
+    }
+  })
 })
