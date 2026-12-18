@@ -107,9 +107,13 @@ describe('DefaultHttpAdapter (gzip)', () => {
     const { address, port } = server.address()
     const adapter = new DefaultHttpAdapter({ timeout: 500 })
     try {
-      await assert.rejects(
-        () => adapter.execute('GET', `http://${address}:${port}/gzip-truncated`, {}, null)
-      )
+      let rejected = false
+      try {
+        await adapter.execute('GET', `http://${address}:${port}/gzip-truncated`, {}, null)
+      } catch (err) {
+        rejected = true
+      }
+      assert.strictEqual(rejected, true)
     } finally {
       server.close()
     }
@@ -136,9 +140,13 @@ describe('DefaultHttpAdapter (gzip)', () => {
     const { address, port } = server.address()
     const adapter = new DefaultHttpAdapter({ timeout: 500 })
     try {
-      await assert.rejects(
-        () => adapter.execute('GET', `http://${address}:${port}/deflate-truncated`, {}, null)
-      )
+      let rejected = false
+      try {
+        await adapter.execute('GET', `http://${address}:${port}/deflate-truncated`, {}, null)
+      } catch (err) {
+        rejected = true
+      }
+      assert.strictEqual(rejected, true)
     } finally {
       server.close()
     }
