@@ -107,13 +107,14 @@ describe('DefaultHttpAdapter (gzip)', () => {
     const { address, port } = server.address()
     const adapter = new DefaultHttpAdapter({ timeout: 500 })
     try {
-      let rejected = false
+      let error
       try {
         await adapter.execute('GET', `http://${address}:${port}/gzip-truncated`, {}, null)
       } catch (err) {
-        rejected = true
+        error = err
       }
-      assert.strictEqual(rejected, true)
+      assert(error, 'expected the request to reject')
+      assert.equal(error.code, 'ECONNRESET')
     } finally {
       server.close()
     }
@@ -140,13 +141,47 @@ describe('DefaultHttpAdapter (gzip)', () => {
     const { address, port } = server.address()
     const adapter = new DefaultHttpAdapter({ timeout: 500 })
     try {
-      let rejected = false
+      let error
       try {
         await adapter.execute('GET', `http://${address}:${port}/deflate-truncated`, {}, null)
       } catch (err) {
-        rejected = true
+        error = err
       }
-      assert.strictEqual(rejected, true)
+      assert(error, 'expected the request to reject')
+      assert.equal(error.code, 'ECONNRESET')
+    } finally {
+      server.close()
+    }
+  })
+})
+
+describe('DefaultHttpAdapter (uncompressed)', () => {
+  it('rejects with ECONNRESET when the response is truncated mid-stream', async () => {
+    const server = net.createServer((socket) => {
+      socket.once('data', () => {
+        socket.write(
+          'HTTP/1.1 200 OK\r\n' +
+          'Content-Type: application/json\r\n' +
+          'Content-Length: 100\r\n' +
+          'Connection: close\r\n' +
+          '\r\n'
+        )
+        socket.write('{"partial":', () => socket.destroy())
+      })
+    })
+
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { address, port } = server.address()
+    const adapter = new DefaultHttpAdapter({ timeout: 500 })
+    try {
+      let error
+      try {
+        await adapter.execute('GET', `http://${address}:${port}/truncated`, {}, null)
+      } catch (err) {
+        error = err
+      }
+      assert(error, 'expected the request to reject')
+      assert.equal(error.code, 'ECONNRESET')
     } finally {
       server.close()
     }
