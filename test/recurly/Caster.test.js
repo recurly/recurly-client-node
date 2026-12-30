@@ -25,6 +25,17 @@ describe('Caster', () => {
       assert(account.address instanceof resources.Address)
     })
 
+    it('Should cast a unique coupon code generation response', () => {
+      const response = caster.castJsonResponse(JSON.stringify({
+        object: 'unique_coupon_code_generation',
+        unique_coupon_codes: [{ object: 'unique_coupon_code', id: '123' }]
+      }))
+
+      assert(response instanceof resources.UniqueCouponCodeGenerationResponse)
+      assert(response.uniqueCouponCodes[0] instanceof resources.UniqueCouponCode)
+      assert.equal(response.uniqueCouponCodes[0].id, '123')
+    })
+
     it('Should cast a Page of data', () => {
       const page = caster.castJsonResponse(JSON.stringify({
         object: 'list',
